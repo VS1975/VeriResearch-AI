@@ -31,6 +31,25 @@ npm run dev
 ````
 Open http://localhost:3000 and configure the backend if necessary. Never commit keys; provider costs may apply. See upstream setup below for alternative providers.
 
+## Architecture and configuration
+
+Next.js/React UI → existing Python research backend → research planning, retriever/search and model provider → report with source links. Local/research-file handling and history are inherited. Set `OPENAI_API_KEY` and `TAVILY_API_KEY` for the default provider configuration, or configure supported alternatives according to [.env.example](.env.example) and upstream docs. Keep tokens outside Git.
+
+## Verification and limitations
+
+- Reviewed the original PR changes and asset references; the Apache-2.0 license is untouched. A pattern scan of 148 original added lines found no apparent secrets (not a comprehensive security audit).
+- Previous SVG and manifest JSON validations passed. Four isolated assertions passed for the evidence-first suggestion's presence, content, click-to-fill handler and focus using the actual extracted source and a simulated textarea; no real React/browser test was run.
+- The original commit had no recorded PR/push GitHub Actions runs. Cloud checkout failed with a certificate-chain error. Frontend build, full TypeScript and lint checks, runtime and visual smoke test remain unverified; no screenshots are claimed.
+- Source accuracy depends on the upstream retriever/model and human review. Live research needs configured providers; no paid API calls were made.
+
+## Roadmap
+
+1. Run the Next.js build and lint using the source checkout.
+2. Verify the starter, responsive layout and real cited reports with a configured backend.
+3. Add reproducible research-evaluation cases for source coverage and uncertainty.
+
+See [PORTFOLIO.md](PORTFOLIO.md) for interview and resume notes.
+
 ## License and attribution
 Apache-2.0; see [LICENSE](LICENSE). Original copyright and notices are retained. The frontend files and this README are modified for this portfolio fork. The following preserved upstream README documents the original features and setup.
 
