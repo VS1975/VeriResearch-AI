@@ -1,3 +1,41 @@
+# VeriResearch AI
+
+![VeriResearch AI mark](frontend/nextjs/public/veriresearch-mark.svg)
+
+An independent student portfolio fork of [GPT Researcher](https://github.com/assafelovic/gpt-researcher), created by Assaf Elovic and its contributors. VeriResearch AI is not the upstream project or an independent replacement for its research engine.
+
+## Upstream functionality
+Agentic web and local research, report generation with citations, research history and configurable providers. The upstream Python engine and React/Next.js frontend are retained.
+
+## Portfolio contributions
+- Blue/cyan interface identity, SVG research mark, browser metadata and welcome/header/history updates.
+- Evidence-first starter prompt in the main home screen: click to load an editable brief, replace the topic and submit using the existing research flow. It asks for source links, dates, conflicting evidence and unresolved questions; it does not independently validate citations.
+- No backend behavior, dependency versions or authentication policies changed.
+
+## Run this fork locally
+Python 3.12+, Node.js and npm are required. From the cloned repository:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+export OPENAI_API_KEY=your_key
+export TAVILY_API_KEY=your_key
+python -m uvicorn main:app --reload
+````
+In another terminal:
+```bash
+cd frontend/nextjs
+npm install
+npm run dev
+````
+Open http://localhost:3000 and configure the backend if necessary. Never commit keys; provider costs may apply. See upstream setup below for alternative providers.
+
+## License and attribution
+Apache-2.0; see [LICENSE](LICENSE). Original copyright and notices are retained. The frontend files and this README are modified for this portfolio fork. The following preserved upstream README documents the original features and setup.
+
+---
+
 <div align="center" id="top">
 
 <img src="https://raw.githubusercontent.com/assafelovic/gpt-researcher/main/docs/static/img/gptr-logo-tile.png" alt="GPT Researcher logo" width="80">

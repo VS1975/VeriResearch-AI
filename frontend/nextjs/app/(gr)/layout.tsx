@@ -1,3 +1,4 @@
+/* Modified for the VeriResearch AI portfolio fork. Upstream Apache-2.0 license retained. */
 import type { Metadata, Viewport } from 'next';
 import { Gelasio, Instrument_Sans, JetBrains_Mono } from 'next/font/google';
 import { SettingsDialog } from './_components/Settings';
@@ -9,11 +10,11 @@ const body = Instrument_Sans({ subsets: ['latin'], variable: '--font-body', disp
 const code = JetBrains_Mono({ subsets: ['latin'], variable: '--font-code', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'GPT Researcher',
+  title: 'VeriResearch AI',
 };
 
 export const viewport: Viewport = {
-  themeColor: '#EEE7D8',
+  themeColor: '#EAF4FF',
 };
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {

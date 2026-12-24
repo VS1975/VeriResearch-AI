@@ -1,3 +1,4 @@
+/* Modified for the VeriResearch AI portfolio fork. Upstream Apache-2.0 license retained. */
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ResearchHistoryItem } from '@/types/data';
 import { useResearchHistoryContext } from '@/hooks/ResearchHistoryContext';
@@ -136,14 +137,14 @@ export default function MobileHomeScreen({
       <div className="pt-10 px-6 text-center mb-8">
         <div className="flex justify-center mb-3">
           <img
-            src="/img/gptr-logo.png"
-            alt="GPT Researcher"
+            src="/veriresearch-mark.svg"
+            alt="VeriResearch AI"
             width={60}
             height={60}
             className="rounded-xl"
           />
         </div>
-        <p className="text-gray-400 text-sm">Say Hello to GPT Researcher, your AI partner for instant insights and comprehensive research</p>
+        <p className="text-gray-400 text-sm">Say Hello to VeriResearch AI, your AI partner for instant insights and comprehensive research</p>
       </div>
 
       {/* Search Box */}

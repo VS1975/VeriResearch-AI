@@ -1,3 +1,4 @@
+/* Modified for the VeriResearch AI portfolio fork. Upstream Apache-2.0 license retained. */
 'use client';
 
 import Link from 'next/link';
@@ -71,7 +72,7 @@ function GitHubStar() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`Star GPT Researcher on GitHub, ${stars} stars`}
-      className="inline-flex h-[38px] items-center gap-2.5 px-[11px] text-[13.5px] font-medium shadow-[inset_0_0_0_1px_rgba(29,25,21,0.26)] transition-shadow hover:shadow-[inset_0_0_0_1px_#1A1612] sm:pl-3 sm:pr-[5px]"
+      className="inline-flex h-[38px] items-center gap-2.5 px-[11px] text-[13.5px] font-medium shadow-[inset_0_0_0_1px_rgba(16,41,75,0.26)] transition-shadow hover:shadow-[inset_0_0_0_1px_#10294B] sm:pl-3 sm:pr-[5px]"
     >
       <GitHubIcon />
       <span className="hidden sm:inline">Star</span>
@@ -115,8 +116,8 @@ export function TopBar() {
   return (
     <header className="sticky top-0 z-40 grid h-16 grid-cols-[1fr_auto] items-center border-b border-rule-soft bg-paper/90 px-5 backdrop-blur md:grid-cols-[1fr_auto_1fr] md:px-8">
       <Link href={links.home} className="inline-flex items-center gap-2.5 whitespace-nowrap text-[16px] font-semibold tracking-[-0.015em]">
-        <span className="gr-mark text-[26px]" aria-hidden="true" />
-        GPT Researcher
+        <img src="/veriresearch-mark.svg" className="h-[26px] w-[26px]" alt="" />
+        VeriResearch AI
       </Link>
       <nav className="hidden gap-8 text-[14px] font-medium text-ink-2 md:flex" aria-label="Main">
         {navItems.map((item) => (

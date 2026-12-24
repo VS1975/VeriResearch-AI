@@ -1,3 +1,4 @@
+/* Modified for the VeriResearch AI portfolio fork. Upstream Apache-2.0 license retained. */
 import React from 'react';
 import Image from "next/image";
 
@@ -22,8 +23,8 @@ const Header = ({ loading, isStopped, showResult, onStop, onNewResearch, isCopil
           {/* Logo/Home link */}
           <a href="/classic">
             <img
-              src="/img/gptr-logo.png"
-              alt="logo"
+              src="/veriresearch-mark.svg"
+              alt="VeriResearch AI"
               width={60}
               height={60}
               className="lg:h-16 lg:w-16"
@@ -45,7 +46,7 @@ const Header = ({ loading, isStopped, showResult, onStop, onNewResearch, isCopil
             {(isStopped || !loading) && showResult && !isCopilotMode && (
               <button
                 onClick={onNewResearch}
-                className="flex items-center justify-center px-4 sm:px-6 h-9 sm:h-10 text-sm text-white bg-teal-500 rounded-full hover:bg-teal-600 transform hover:scale-105 transition-all duration-200 shadow-lg whitespace-nowrap min-w-[120px]"
+                className="flex items-center justify-center px-4 sm:px-6 h-9 sm:h-10 text-sm text-white bg-blue-600 rounded-full hover:bg-blue-700 transform hover:scale-105 transition-all duration-200 shadow-lg whitespace-nowrap min-w-[120px]"
               >
                 New Research
               </button>

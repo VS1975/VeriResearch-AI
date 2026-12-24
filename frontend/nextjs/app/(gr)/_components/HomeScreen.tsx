@@ -1,3 +1,4 @@
+/* Modified for the VeriResearch AI portfolio fork. Upstream Apache-2.0 license retained. */
 'use client';
 
 import Link from 'next/link';
@@ -14,6 +15,7 @@ import { Arrow, Connection } from './ui';
 import { useReports } from './useReports';
 
 const suggestions = [
+  "Evidence-first research: choose a topic, prioritize primary sources, compare conflicting evidence, date each key finding, cite source links, and list unresolved questions.",
   'Why is Nvidia stock going up?',
   'How close are solid state batteries to mass production?',
   'What does the EU AI Act require from a small startup?',
@@ -80,7 +82,7 @@ export default function HomeScreen({
     <>
       <main className="mx-auto w-full max-w-[860px] px-5 pb-6 pt-[9vh] sm:px-8 sm:pt-[12vh]">
         <h1 className="font-display text-[clamp(2.4rem,4.6vw,4.2rem)] font-semibold leading-[1.04] tracking-[-0.03em]">
-          What should we research?
+          What should VeriResearch AI investigate?
         </h1>
 
         <form
@@ -101,8 +103,8 @@ export default function HomeScreen({
               setDragging(false);
               addFiles(e.dataTransfer.files);
             }}
-            className={`bg-paper-hi px-5 pb-4 pt-5 transition-shadow focus-within:shadow-[inset_0_0_0_1px_#1A1612] sm:px-6 ${
-              dragging ? 'shadow-[inset_0_0_0_1px_#B8381C]' : 'shadow-[inset_0_0_0_1px_rgba(29,25,21,0.26)]'
+            className={`bg-paper-hi px-5 pb-4 pt-5 transition-shadow focus-within:shadow-[inset_0_0_0_1px_#10294B] sm:px-6 ${
+              dragging ? 'shadow-[inset_0_0_0_1px_#0369A1]' : 'shadow-[inset_0_0_0_1px_rgba(16,41,75,0.26)]'
             }`}
           >
             <label htmlFor="question" className="sr-only">
@@ -125,7 +127,7 @@ export default function HomeScreen({
             {files.length > 0 && (
               <ul className="mb-1 mt-2 flex flex-wrap gap-1.5" aria-label="Files to research">
                 {files.map((f) => (
-                  <li key={f.name} className="inline-flex h-8 max-w-full items-center gap-2 bg-paper pl-3 pr-1 shadow-[inset_0_0_0_1px_rgba(29,25,21,0.14)]">
+                  <li key={f.name} className="inline-flex h-8 max-w-full items-center gap-2 bg-paper pl-3 pr-1 shadow-[inset_0_0_0_1px_rgba(16,41,75,0.14)]">
                     <span className="truncate text-[13px] font-medium">{f.name}</span>
                     <span className="font-code text-[10.5px] text-ink-3">{size(f.size)}</span>
                     <button
@@ -240,7 +242,7 @@ export default function HomeScreen({
         )}
 
         <footer className="mt-16 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-rule-soft pt-4">
-          <p className="text-[12.5px] text-ink-3">GPT Researcher can make mistakes. Check the sources before you rely on a report.</p>
+          <p className="text-[12.5px] text-ink-3">VeriResearch AI can make mistakes. Check the sources before you rely on a report.</p>
           <Connection />
         </footer>
       </main>
