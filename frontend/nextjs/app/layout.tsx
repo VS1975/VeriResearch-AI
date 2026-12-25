@@ -1,3 +1,4 @@
+/* Modified for the VeriResearch AI portfolio fork. Upstream Apache-2.0 license retained. */
 import type { Metadata, Viewport } from "next";
 import { Lexend } from "next/font/google";
 import PlausibleProvider from "next-plausible";
@@ -8,12 +9,12 @@ import Script from 'next/script';
 
 const inter = Lexend({ subsets: ["latin"] });
 
-let title = "GPT Researcher";
+let title = "VeriResearch AI";
 let description =
   "LLM based autonomous agent that conducts local and web research on any topic and generates a comprehensive report with citations.";
-let url = "https://github.com/assafelovic/gpt-researcher";
-let ogimage = "/favicon.ico";
-let sitename = "GPT Researcher";
+let url = "https://github.com/VS1975/gpt-researcher";
+let ogimage = "/veriresearch-mark.svg";
+let sitename = "VeriResearch AI";
 
 export const metadata: Metadata = {
   metadataBase: new URL(url),
@@ -21,8 +22,8 @@ export const metadata: Metadata = {
   description,
   manifest: '/manifest.json',
   icons: {
-    icon: [{ url: '/favicon.ico', sizes: 'any' }],
-    apple: '/apple-touch-icon.png',
+    icon: [{ url: '/veriresearch-mark.svg', sizes: 'any' }],
+    apple: '/veriresearch-mark.svg',
   },
   appleWebApp: {
     capable: true,
@@ -51,7 +52,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: '#111827',
+  themeColor: '#10294B',
 };
 
 export default function RootLayout({

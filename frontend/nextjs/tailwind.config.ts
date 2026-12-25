@@ -1,3 +1,4 @@
+/* Modified for the VeriResearch AI portfolio fork. Upstream Apache-2.0 license retained. */
 import type { Config } from 'tailwindcss';
 
 const config: Config = {
@@ -50,10 +51,10 @@ const config: Config = {
         code: ['var(--font-code)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       colors: {
-        paper: { DEFAULT: '#EEE7D8', deep: '#E6DDCA', hi: '#F6F1E7' },
-        ink: { DEFAULT: '#1A1612', 2: '#39332B', 3: '#5F574B' },
-        rubric: '#B8381C',
-        rule: { DEFAULT: 'rgba(29, 25, 21, 0.26)', soft: 'rgba(29, 25, 21, 0.14)' },
+        paper: { DEFAULT: '#EAF4FF', deep: '#D8EAFB', hi: '#F7FBFF' },
+        ink: { DEFAULT: '#10294B', 2: '#23476B', 3: '#496783' },
+        rubric: '#0369A1',
+        rule: { DEFAULT: 'rgba(16, 41, 75, 0.26)', soft: 'rgba(16, 41, 75, 0.14)' },
         'primary': {
           '50': '#f0fdfa',
           '100': '#ccfbf1',

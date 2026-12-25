@@ -1,30 +1,18 @@
 {
-  "name": "GPT Researcher",
-  "short_name": "GPT Research",
+  "name": "VeriResearch AI",
+  "short_name": "VeriResearch",
   "description": "AI research assistant that helps you find information and answer questions.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#EEE7D8",
-  "theme_color": "#EEE7D8",
+  "background_color": "#EAF4FF",
+  "theme_color": "#EAF4FF",
   "orientation": "portrait",
   "icons": [
     {
-      "src": "/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
+      "src": "/veriresearch-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any"
-    },
-    {
-      "src": "/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
     }
   ],
   "shortcuts": [
@@ -33,26 +21,22 @@
       "short_name": "New",
       "description": "Start a new research query",
       "url": "/?source=pwa",
-      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
-    }
-  ],
-  "screenshots": [
-    {
-      "src": "/img/screenshots/mobile-chat.png",
-      "sizes": "750x1334",
-      "type": "image/png",
-      "platform": "narrow",
-      "label": "Mobile chat interface"
-    },
-    {
-      "src": "/img/screenshots/mobile-home.png",
-      "sizes": "750x1334",
-      "type": "image/png",
-      "platform": "narrow",
-      "label": "Mobile home screen"
+      "icons": [
+        {
+          "src": "/veriresearch-mark.svg",
+          "sizes": "any",
+          "type": "image/svg+xml",
+          "purpose": "any"
+        }
+      ]
     }
   ],
   "prefer_related_applications": false,
   "dir": "ltr",
-  "categories": ["productivity", "research", "education", "utilities"]
-} 
+  "categories": [
+    "productivity",
+    "research",
+    "education",
+    "utilities"
+  ]
+}

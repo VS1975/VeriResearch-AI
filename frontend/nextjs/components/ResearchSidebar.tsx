@@ -1,3 +1,4 @@
+/* Modified for the VeriResearch AI portfolio fork. Upstream Apache-2.0 license retained. */
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { ResearchHistoryItem } from '../types/data';
@@ -142,7 +143,7 @@ const ResearchSidebar: React.FC<ResearchSidebarProps> = ({
                 variants={fadeInVariants}
               >
                 <div className="flex justify-between items-center mb-5 sm:mb-6">
-                  <h2 className="text-lg sm:text-xl font-semibold bg-gradient-to-r from-teal-400 to-cyan-400 bg-clip-text text-transparent">Research History</h2>
+                  <h2 className="text-lg sm:text-xl font-semibold bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">VeriResearch History</h2>
                   <button
                     onClick={toggleSidebar}
                     className="w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center bg-gray-800/60 text-white rounded-full shadow-lg hover:bg-gray-800 transition-all duration-300 group"
@@ -160,7 +161,7 @@ const ResearchSidebar: React.FC<ResearchSidebarProps> = ({
                   className="relative w-full py-2.5 sm:py-3 px-3 sm:px-4 mb-5 sm:mb-6 bg-teal-500 text-white rounded-md font-bold text-sm transition-all duration-300 overflow-hidden group"
                 >
                   {/* Gradient background on hover */}
-                  <div className="absolute inset-0 opacity-0 group-hover:opacity-100 bg-gradient-to-br from-[#0cdbb6] via-[#1fd0f0] to-[#06dbee] transition-opacity duration-500"></div>
+                  <div className="absolute inset-0 opacity-0 group-hover:opacity-100 bg-gradient-to-br from-[#2563eb] via-[#1fd0f0] to-[#06dbee] transition-opacity duration-500"></div>
                   
                   {/* Magical glow effect */}
                   <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500" 
