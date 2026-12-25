@@ -13,7 +13,7 @@ Agentic web and local research, report generation with citations, research histo
 - No backend behavior, dependency versions or authentication policies changed.
 
 ## Run this fork locally
-Python 3.12+, Node.js and npm are required. From the cloned repository:
+Python 3.12+, Node.js and npm are required. Clone this fork from [VeriResearch-AI](https://github.com/VS1975/VeriResearch-AI). From the cloned repository:
 
 ```bash
 python -m venv .venv
@@ -37,14 +37,14 @@ Next.js/React UI → existing Python research backend → research planning, ret
 
 ## Verification and limitations
 
-- Reviewed the original PR changes and asset references; the Apache-2.0 license is untouched. A pattern scan of 148 original added lines found no apparent secrets (not a comprehensive security audit).
-- Previous SVG and manifest JSON validations passed. Four isolated assertions passed for the evidence-first suggestion's presence, content, click-to-fill handler and focus using the actual extracted source and a simulated textarea; no real React/browser test was run.
-- The original commit had no recorded PR/push GitHub Actions runs. Cloud checkout failed with a certificate-chain error. Frontend build, full TypeScript and lint checks, runtime and visual smoke test remain unverified; no screenshots are claimed.
-- Source accuracy depends on the upstream retriever/model and human review. Live research needs configured providers; no paid API calls were made.
+- Reviewed the original PR changes and asset references; the Apache-2.0 license is untouched. Earlier pattern scanning found no apparent secrets (not a comprehensive security audit).
+- Frontend production build (Next.js, including TypeScript and lint checks) passed, using the existing lockfile with `npm ci --legacy-peer-deps`. Three deterministic source-contract checks passed for the evidence-first starter, composer wiring and manifest. These are not browser interaction tests.
+- [Portfolio validation](https://github.com/VS1975/VeriResearch-AI/actions/runs/51827531308), [Tests](https://github.com/VS1975/VeriResearch-AI/actions/runs/51827531259) and LLM Cost Analysis passed on customization commit `680b693e371e678faadbce31d003ca816265b11a`. Python 3.12, 3.13 and 3.14 each recorded 1,337 passed, 16 skipped, 4 deselected and 10 subtests passed.
+- Live research, full runtime and browser smoke tests remain unverified; no screenshots or paid provider calls are claimed. Source accuracy depends on the upstream retriever/model and human review.
 
 ## Roadmap
 
-1. Run the Next.js build and lint using the source checkout.
+1. Add browser-level composer and responsive-layout tests.
 2. Verify the starter, responsive layout and real cited reports with a configured backend.
 3. Add reproducible research-evaluation cases for source coverage and uncertainty.
 

@@ -14,7 +14,7 @@ React, TypeScript, Next.js, Tailwind CSS → upstream Python research engine and
 
 ## Verification and limitations
 
-SVG and manifest JSON previously validated. Four isolated assertions passed for the extracted prompt/click handler with a simulated textarea. No full React, TypeScript build, lint, runtime, browser smoke test or screenshots; no original PR CI runs and source checkout failed with a certificate-chain error. The starter is not an independent verification engine. Live research requires a configured model and search provider (default OpenAI/Tavily); no paid APIs were used.
+The Next.js production build, lint/type checks and three source-contract tests passed in cloud CI. The upstream Tests workflow passed on Python 3.12, 3.13 and 3.14 (1,337 tests passed per version, plus 10 subtests; 16 skipped and 4 deselected per version). See [portfolio validation](https://github.com/VS1975/VeriResearch-AI/actions/runs/51827531308) and [Tests](https://github.com/VS1975/VeriResearch-AI/actions/runs/51827531259). Browser/runtime and live provider research remain unverified. The starter is not an independent verification engine; configured model/search providers are needed, and no paid APIs were used.
 
 ## Interview questions
 
@@ -28,6 +28,6 @@ SVG and manifest JSON previously validated. Four isolated assertions passed for 
 
 - Customized the Apache-2.0 GPT Researcher platform with a blue/cyan Next.js UI and original brand assets.
 - Added an evidence-first research starter through the existing research composer to encourage traceable, uncertainty-aware reports.
-- Verified prompt insertion and focus with isolated assertions and documented provider and integration-test limitations.
+- Added deterministic source-contract checks and verified the frontend build and Python CI matrix; documented unverified live provider execution.
 
 Upstream: [assafelovic/gpt-researcher](https://github.com/assafelovic/gpt-researcher). See [LICENSE](LICENSE).
