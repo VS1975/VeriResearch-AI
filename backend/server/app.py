@@ -35,7 +35,7 @@ from utils import write_md_to_word, write_md_to_pdf
 from gpt_researcher.utils.enum import Tone
 from chat.chat import ChatAgentWithMemory
 
-from server.report_store import ReportStore
+from server.supabase_report_store import create_report_store
 
 # MongoDB services removed - no database persistence needed
 
@@ -133,7 +133,7 @@ app.mount("/site", StaticFiles(directory=frontend_dir), name="site")
 # WebSocket manager
 manager = WebSocketManager()
 
-report_store = ReportStore(Path(os.getenv('REPORT_STORE_PATH', os.path.join('data', 'reports.json'))))
+report_store = create_report_store(Path(os.getenv('REPORT_STORE_PATH', os.path.join('data', 'reports.json'))))
 
 # Constants
 DOC_PATH = os.getenv("DOC_PATH", "./my-docs")
