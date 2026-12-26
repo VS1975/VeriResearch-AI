@@ -1,11 +1,13 @@
-# Serverless deployment preparation
+# Bounded serverless edition — VeriResearch AI
 
-This is an incremental, opt-in persistence change, not a working public AI deployment.
+The upstream GPT Researcher implementation and its local setup remain unchanged. The Vercel edition is an opt-in, separate bounded FastAPI service; it does not execute client-specified code, MCP commands, arbitrary URL fetches, long-running multi-agent jobs or upload inputs. The existing branded Next.js application links its root to the serverless edition when configured. It uses real Gemini planning and report generation and Tavily basic search with extracted source text, checks numeric citation references, and stores owner-scoped reports in Supabase; text report downloads are available.
 
-- The local JSON report store remains the default if both Supabase variables are unset.
-- To use the Supabase store, apply `reports.sql` to a dedicated Free project. Keep its Data API enabled for the public schema; RLS is enabled, and anon/authenticated roles have no table access. No public policies are needed: only the server-side service role can access reports.
-- In the **backend** Vercel dashboard, set `SUPABASE_URL` to the HTTPS project origin and `SUPABASE_SECRET_KEY` to a server-only `sb_secret_` key. Never use a NEXT_PUBLIC variable or commit credentials.
-- Enable this only on a reviewed, authenticated backend. The inherited application still needs access control, quotas, input restrictions, and private durable document/output storage before public AI use. The default local filesystem implementation is not suitable for Vercel functions.
-- Three targeted adapter unit tests passed in cloud Python with mocked HTTP; database RLS and permissions were checked separately. No end-to-end research or storage integration has been verified.
+## Deployment
+- Vercel Hobby backend root: `deployment/serverless`, FastAPI framework. Frontend root: `frontend/nextjs`, Next.js, `npm ci --legacy-peer-deps`. Apply `secure-research.sql` to the dedicated Supabase Free project.
+- Backend environment: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `PORTFOLIO_ALLOWED_USER_ID` (a confirmed Supabase Auth user UUID), `GEMINI_API_KEY`, `TAVILY_API_KEY`. Enter secrets only in protected Vercel settings. Keep Gemini and Tavily on unbilled free plans; do not provide sensitive material to free AI APIs.
+- Frontend environment: `NEXT_PUBLIC_PORTFOLIO_SUPABASE_URL`, `NEXT_PUBLIC_PORTFOLIO_SUPABASE_KEY` (publishable only), `PORTFOLIO_BACKEND_URL` (server-side HTTPS backend origin).
+- Disable public signup in Supabase Auth and create the designated demo user. Only that confirmed user can research or retrieve saved reports. No secret key in the frontend. Browser session access tokens are held in memory; no service worker caching in serverless mode.
+- Research: max 500 input characters, 2 planned searches × max 3 evidence results, 2 Gemini calls, capped output, 85-second application deadline, 60-second cooldown, 3/user/day, 8 global/day, 1 active global request (atomic DB lease, auto-expires). No retries. The limits are intentionally below the assumed free Tavily quota; verify the actual provider plan before real execution.
 
-The upstream architecture, report CRUD API, and license remain intact.
+## Verification
+Five local mocked-provider tests cover fail-closed auth, authorization, quota, bounded generation, readback, invalid citation rejection, and oversized requests. SQL checks verified concurrency, cooldown, and denied anonymous RPC/client table access with rollback. Prior report-store adapter tests also pass. Real Gemini/Tavily execution, live storage round-trip through the app, and authenticated browser testing remain unverified until configured and tested. Numeric citation validation confirms reference indices only, not factual accuracy. No full upstream capability is claimed for the serverless edition; file uploads, PDF/DOCX exports, multi-agent, and custom MCP workflows remain available only in the upstream local architecture.
