@@ -7,20 +7,36 @@ const accessCookie = "__Host-portfolio-guest";
 const cookieOptions = { httpOnly: true, secure: true, sameSite: "strict" as const, path: "/" };
 const reply = (detail: string, status: number) => NextResponse.json({ detail }, { status, headers: { "Cache-Control": "no-store" } });
 
+// Vercel injects the short-lived workload identity into the server invocation.
+// Forward it only to this project's verified backend origin; never to the browser.
+function backendConnection(request: NextRequest) {
+  const base = process.env.PORTFOLIO_BACKEND_URL?.replace(/\/$/, "");
+  const allowed = new Set([
+    "https://veriresearch-ai-api-varun-ffba.vercel.app",
+    "https://veriresearch-ai-api.vercel.app",
+  ]);
+  const oidc = request.headers.get("x-vercel-oidc-token") || process.env.VERCEL_OIDC_TOKEN;
+  if (!base || !allowed.has(base) || !oidc) return null;
+  return { base, headers: { "x-vercel-trusted-oidc-idp-token": oidc } };
+}
+
 async function session(request: NextRequest) {
   const token = request.cookies.get(accessCookie)?.value;
   if (!token && request.nextUrl.searchParams.get("restore") === "1") return reply("Guest session required", 401);
-  const base = process.env.PORTFOLIO_BACKEND_URL;
-  if (!base) return reply("Guest access is not configured", 503);
+  const connection = backendConnection(request);
+  if (!connection) return reply("Backend workload identity or origin is not configured", 503);
   try {
-    const result = await fetch(base.replace(/\/$/, "") + "/session", {
-      method: "POST", headers: { "Content-Type": "application/json", ...(token ? { "X-Portfolio-Session": "Bearer " + token } : {}) }, body: "{}",
+    const result = await fetch(connection.base + "/session", {
+      method: "POST", headers: { ...connection.headers, "Content-Type": "application/json", ...(token ? { "X-Portfolio-Session": "Bearer " + token } : {}) }, body: "{}",
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),
     });
     if (!result.ok) {
-      console.warn("Guest backend session HTTP", result.status);
-      const response = reply(result.status === 401 ? "Guest session expired. Please try again." : `Guest session unavailable (backend HTTP ${result.status}).`, result.status === 401 ? 401 : 503);
-      if (result.status === 401) response.cookies.set(accessCookie, "", { ...cookieOptions, maxAge: 0 });
+      const isJson = result.headers.get("content-type")?.includes("application/json") === true;
+      console.warn("Guest backend session HTTP", result.status, isJson ? "json" : "non-json");
+      const error = isJson ? await result.json().catch(() => null) : null;
+      const expired = result.status === 401 && error?.detail === "Invalid or expired guest session";
+      const response = reply(expired ? "Guest session expired. Please try again." : `Guest session unavailable (backend HTTP ${result.status}).`, expired ? 401 : 503);
+      if (expired) response.cookies.set(accessCookie, "", { ...cookieOptions, maxAge: 0 });
       return response;
     }
     const data = await result.json();
@@ -47,8 +63,8 @@ async function proxy(request: NextRequest, { params }: { params: { path: string[
   const token = request.cookies.get(accessCookie)?.value;
   if (!token || token.length > 153) return reply("Guest session required", 401);
   const auth = "Bearer " + token;
-  const base = process.env.PORTFOLIO_BACKEND_URL;
-  if (!base) return NextResponse.json({ detail: "Backend is not configured" }, { status: 503 });
+  const connection = backendConnection(request);
+  if (!connection) return reply("Backend workload identity or origin is not configured", 503);
   let body: string | undefined;
   if (request.method === "POST") {
     if (!request.headers.get("content-type")?.startsWith("application/json")) return reply("JSON required", 415);
@@ -68,8 +84,8 @@ async function proxy(request: NextRequest, { params }: { params: { path: string[
     }
   }
   try {
-    const result = await fetch(base.replace(/\/$/, "") + "/" + path, {
-      method: request.method, body, headers: { "X-Portfolio-Session": auth, "Content-Type": "application/json" },
+    const result = await fetch(connection.base + "/" + path, {
+      method: request.method, body, headers: { ...connection.headers, "X-Portfolio-Session": auth, "Content-Type": "application/json" },
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(95000),
     });
     if (!result.headers.get("content-type")?.includes("application/json"))
