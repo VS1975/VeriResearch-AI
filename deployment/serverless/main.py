@@ -40,7 +40,7 @@ async def health():
     return {"status": "ok", "configured": all(os.getenv(k) for k in REQUIRED), "edition": "bounded-serverless"}
 
 async def identity(request, client, env):
-    auth = request.headers.get("authorization", "")
+    auth = request.headers.get("x-portfolio-session") or request.headers.get("authorization", "")
     if not auth.startswith("Bearer ") or len(auth) > 4096 or auth.count(".") != 2:
         raise HTTPException(401, "Sign in required")
     r = await client.get(env["SUPABASE_URL"] + "/auth/v1/user", headers={"apikey": env["SUPABASE_PUBLISHABLE_KEY"], "Authorization": auth})

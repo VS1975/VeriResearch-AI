@@ -15,7 +15,7 @@ USER = "11111111-1111-4111-8111-111111111111"
 OTHER = "22222222-2222-4222-8222-222222222222"
 LEASE = "33333333-3333-4333-8333-333333333333"
 ENV = {"SUPABASE_URL": "https://example.supabase.co", "SUPABASE_PUBLISHABLE_KEY": "test", "SUPABASE_SECRET_KEY": "sb_secret_test", "PORTFOLIO_ALLOWED_USER_ID": USER, "GEMINI_API_KEY": "test", "TAVILY_API_KEY": "test"}
-TOKEN = {"Authorization": "Bearer one.two.three"}
+TOKEN = {"X-Portfolio-Session": "Bearer one.two.three"}
 
 class TestResearch(unittest.TestCase):
     def setUp(self):
@@ -40,6 +40,7 @@ class TestResearch(unittest.TestCase):
         self.calls.append((request.method, request.url.host, request.url.path))
         path = request.url.path
         if path == "/auth/v1/user":
+            self.assertEqual(request.headers["authorization"], "Bearer one.two.three")
             return httpx.Response(200, json={"id": self.user, "email_confirmed_at": "now"})
         if path.endswith("portfolio_claim_research"):
             return httpx.Response(200, json=self.quota)

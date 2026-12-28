@@ -8,7 +8,7 @@ async function proxy(request: NextRequest, { params }: { params: { path: string[
   const allowed = (request.method === "POST" && path === "research") ||
     (request.method === "GET" && (path === "reports" || /^reports\/[0-9a-f-]{36}$/i.test(path)));
   if (!allowed) return NextResponse.json({ detail: "Not found" }, { status: 404 });
-  const auth = request.headers.get("authorization");
+  const auth = request.headers.get("x-portfolio-session") || request.headers.get("authorization");
   if (!auth || !auth.startsWith("Bearer ") || auth.length > 4096)
     return NextResponse.json({ detail: "Sign in required" }, { status: 401 });
   const base = process.env.PORTFOLIO_BACKEND_URL;
@@ -22,12 +22,17 @@ async function proxy(request: NextRequest, { params }: { params: { path: string[
   }
   try {
     const result = await fetch(base.replace(/\/$/, "") + "/" + path, {
-      method: request.method, body, headers: { Authorization: auth, "Content-Type": "application/json" },
+      method: request.method, body, headers: { "X-Portfolio-Session": auth, "Content-Type": "application/json" },
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(95000),
     });
     if (!result.headers.get("content-type")?.includes("application/json"))
       return NextResponse.json({ detail: "Backend is unavailable or protected" }, { status: 503 });
-    return NextResponse.json(await result.json(), { status: result.status, headers: { "Cache-Control": "no-store" } });
+    const payload = await result.json();
+    if (!result.ok && typeof payload.detail !== "string") {
+      console.warn("Portfolio backend rejected request", result.status);
+      return NextResponse.json({ detail: `Backend request rejected (HTTP ${result.status})` }, { status: result.status, headers: { "Cache-Control": "no-store" } });
+    }
+    return NextResponse.json(payload, { status: result.status, headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ detail: "Backend unavailable or timed out" }, { status: 502 });
   }

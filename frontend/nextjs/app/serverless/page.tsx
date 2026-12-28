@@ -20,11 +20,11 @@ export default function ServerlessResearch() {
 
   async function api(path: string, session: string, body?: object) {
     const response = await fetch("/api/portfolio/" + path, {
-      method: body ? "POST" : "GET", headers: { Authorization: "Bearer " + session, "Content-Type": "application/json" },
+      method: body ? "POST" : "GET", headers: { "X-Portfolio-Session": "Bearer " + session, "Content-Type": "application/json" },
       body: body ? JSON.stringify(body) : undefined, cache: "no-store",
     });
     const data = await response.json();
-    if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Request failed");
+    if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : `Request failed (HTTP ${response.status})`);
     return data;
   }
   async function login(e: React.FormEvent) {
