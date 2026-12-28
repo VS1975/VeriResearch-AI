@@ -3,26 +3,21 @@ import asyncio
 import json
 import os
 import re
-from uuid import UUID, uuid4
+from uuid import UUID
 from urllib.parse import urlsplit
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
 
 app = FastAPI(title="VeriResearch AI serverless", docs_url=None, redoc_url=None, openapi_url=None)
 MODEL = "gemini-3.1-flash-lite"
-REQUIRED = ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "PORTFOLIO_ALLOWED_USER_ID", "GEMINI_API_KEY", "TAVILY_API_KEY")
+REQUIRED = ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "GEMINI_API_KEY", "TAVILY_API_KEY")
 
 def config():
     if not all(os.getenv(k) for k in REQUIRED):
         raise HTTPException(503, "Research service is not configured")
     env = {k: os.environ[k] for k in REQUIRED}
     parsed = urlsplit(env["SUPABASE_URL"])
-    try:
-        UUID(env["PORTFOLIO_ALLOWED_USER_ID"])
-    except ValueError:
-        raise HTTPException(503, "Research service is not configured")
     if parsed.scheme != "https" or not parsed.hostname or not parsed.hostname.endswith(".supabase.co") or parsed.path not in ("", "/") or parsed.username or parsed.password or parsed.query or parsed.fragment or not env["SUPABASE_SECRET_KEY"].startswith("sb_secret_"):
         raise HTTPException(503, "Research service is not configured")
     env["SUPABASE_URL"] = env["SUPABASE_URL"].rstrip("/")
@@ -42,17 +37,22 @@ async def health():
 async def identity(request, client, env):
     auth = request.headers.get("x-portfolio-session") or request.headers.get("authorization", "")
     if not auth.startswith("Bearer ") or len(auth) > 4096 or auth.count(".") != 2:
-        raise HTTPException(401, "Sign in required")
+        raise HTTPException(401, "Guest session required")
     r = await client.get(env["SUPABASE_URL"] + "/auth/v1/user", headers={"apikey": env["SUPABASE_PUBLISHABLE_KEY"], "Authorization": auth})
     if r.status_code != 200:
         raise HTTPException(401, "Invalid or expired session")
     user = r.json()
-    if user.get("id") != env["PORTFOLIO_ALLOWED_USER_ID"] or not user.get("email_confirmed_at"):
-        raise HTTPException(403, "Account is not authorized")
-    return user["id"]
+    if user.get("is_anonymous") is not True:
+        raise HTTPException(403, "Guest session required")
+    try:
+        return str(UUID(user["id"])), auth
+    except (ValueError, KeyError, TypeError):
+        raise HTTPException(401, "Invalid session")
 
-async def db(client, env, method, path, **kwargs):
-    headers = {"apikey": env["SUPABASE_SECRET_KEY"], **kwargs.pop("headers", {})}
+async def db(client, env, method, path, *, auth=None, **kwargs):
+    headers = {"apikey": env["SUPABASE_PUBLISHABLE_KEY"] if auth else env["SUPABASE_SECRET_KEY"], **kwargs.pop("headers", {})}
+    if auth:
+        headers["Authorization"] = auth
     r = await client.request(method, env["SUPABASE_URL"] + "/rest/v1/" + path, headers=headers, **kwargs)
     if not r.is_success:
         raise HTTPException(503, "Report storage unavailable")
@@ -143,24 +143,33 @@ async def run(request: Request):
         lease = None
         try:
             async with asyncio.timeout(85):
-                user = await identity(request, client, env)
+                user, auth = await identity(request, client, env)
                 question = await read_question(request)
-                lease = await db(client, env, "POST", "rpc/portfolio_claim_research", json={"p_user": user})
-                if not lease:
-                    raise HTTPException(429, "Daily quota, cooldown or concurrency limit reached")
+                lease = await db(client, env, "POST", "rpc/portfolio_claim_guest", json={"p_user": user})
+                if lease == "daily":
+                    raise HTTPException(429, "Free daily research limit reached")
+                if lease == "busy":
+                    raise HTTPException(429, "Research is busy. Please try again shortly.")
+                if lease == "cooldown":
+                    raise HTTPException(429, "Please wait 60 seconds between research requests.")
+                try:
+                    lease = str(UUID(lease))
+                except (ValueError, TypeError, AttributeError):
+                    lease = None
+                    raise HTTPException(503, "Research quota unavailable")
                 report = await research(client, env, question)
-                identifier = str(uuid4())
-                await db(client, env, "POST", "portfolio_secure_reports", headers={"Prefer": "return=minimal"}, json={"id": identifier, "user_id": user, "payload": report})
+                identifier = lease
+                await db(client, env, "POST", "rpc/portfolio_save_guest", json={"p_user": user, "p_lease": lease, "p_payload": report})
                 return {"id": identifier, **report}
         except (TimeoutError, httpx.TimeoutException):
             raise HTTPException(504, "Research exceeded the time limit")
         except httpx.RequestError:
             raise HTTPException(502, "Research provider unavailable")
         finally:
-            if lease:
+            if lease and lease not in ("daily", "busy", "cooldown"):
                 try:
                     async with asyncio.timeout(4):
-                        await db(client, env, "POST", "rpc/portfolio_release_research", json={"p_lease": lease})
+                        await db(client, env, "POST", "rpc/portfolio_release_guest", json={"p_lease": lease})
                 except Exception:
                     pass  # Lease expires automatically.
 
@@ -168,16 +177,16 @@ async def run(request: Request):
 async def reports(request: Request):
     env = config()
     async with httpx.AsyncClient(timeout=10, follow_redirects=False) as client:
-        user = await identity(request, client, env)
-        rows = await db(client, env, "GET", "portfolio_secure_reports", params={"select": "id,created_at,payload", "user_id": "eq." + user, "order": "created_at.desc", "limit": "20"})
+        user, auth = await identity(request, client, env)
+        rows = await db(client, env, "GET", "portfolio_guest_reports", auth=auth, params={"select": "id,created_at,payload", "user_id": "eq." + user, "order": "created_at.desc", "limit": "20"})
         return {"reports": [{"id": r["id"], "created_at": r["created_at"], "question": r["payload"]["question"]} for r in rows]}
 
 @app.get("/reports/{report_id}")
 async def report(request: Request, report_id: UUID):
     env = config()
     async with httpx.AsyncClient(timeout=10, follow_redirects=False) as client:
-        user = await identity(request, client, env)
-        rows = await db(client, env, "GET", "portfolio_secure_reports", params={"select": "id,payload", "user_id": "eq." + user, "id": "eq." + str(report_id), "limit": "1"})
+        user, auth = await identity(request, client, env)
+        rows = await db(client, env, "GET", "portfolio_guest_reports", auth=auth, params={"select": "id,payload", "user_id": "eq." + user, "id": "eq." + str(report_id), "limit": "1"})
         if not rows:
             raise HTTPException(404, "Report not found")
         return {"id": rows[0]["id"], **rows[0]["payload"]}
