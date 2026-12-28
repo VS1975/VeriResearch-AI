@@ -1,5 +1,6 @@
 import json
 import os
+import time
 import unittest
 from unittest.mock import patch
 from pathlib import Path
@@ -14,8 +15,10 @@ spec.loader.exec_module(main)
 USER = "11111111-1111-4111-8111-111111111111"
 OTHER = "22222222-2222-4222-8222-222222222222"
 LEASE = "33333333-3333-4333-8333-333333333333"
-ENV = {"SUPABASE_URL": "https://example.supabase.co", "SUPABASE_PUBLISHABLE_KEY": "test", "SUPABASE_SECRET_KEY": "sb_secret_test", "GEMINI_API_KEY": "test", "TAVILY_API_KEY": "test"}
-TOKEN = {"X-Portfolio-Session": "Bearer one.two.three"}
+ENV = {"SUPABASE_URL": "https://example.supabase.co", "SUPABASE_SECRET_KEY": "sb_secret_test", "GEMINI_API_KEY": "test", "TAVILY_API_KEY": "test"}
+def token(user=USER, expires=None):
+    return {"X-Portfolio-Session": "Bearer " + main.sign_guest(user, expires if expires is not None else int(time.time()) + 600, ENV)}
+TOKEN = token()
 
 class TestResearch(unittest.TestCase):
     def setUp(self):
@@ -23,7 +26,6 @@ class TestResearch(unittest.TestCase):
         self.calls = []
         self.rows = {}
         self.user = USER
-        self.anonymous = True
         self.quota = LEASE
         self.answer = "Evidence [1]."
         self.gemini_count = 0
@@ -40,9 +42,6 @@ class TestResearch(unittest.TestCase):
     def handle(self, request):
         self.calls.append((request.method, request.url.host, request.url.path))
         path = request.url.path
-        if path == "/auth/v1/user":
-            self.assertEqual(request.headers["authorization"], "Bearer one.two.three")
-            return httpx.Response(200, json={"id": self.user, "is_anonymous": self.anonymous})
         if path.endswith("portfolio_claim_guest"):
             return httpx.Response(200, json=self.quota)
         if path.endswith("portfolio_release_guest"):
@@ -55,26 +54,24 @@ class TestResearch(unittest.TestCase):
             data = json.loads(request.content)
             assert data["search_depth"] == "basic" and data["max_results"] == 3
             return httpx.Response(200, json={"results": [{"title": "Test source", "url": "https://example.org/article", "raw_content": "Evidence text"}]})
-        if path.endswith("portfolio_save_guest"):
+        if path.endswith("portfolio_save_browser_report"):
             self.assertEqual(request.headers["apikey"], "sb_secret_test")
             row = json.loads(request.content)
             self.rows[row["p_lease"]] = {"id":row["p_lease"], "user_id":row["p_user"], "payload":row["p_payload"], "created_at":"now"}
             return httpx.Response(204)
-        if path.endswith("portfolio_guest_reports"):
-            self.assertEqual(request.headers["apikey"], "test")
-            self.assertEqual(request.headers["authorization"], "Bearer one.two.three")
-            self.assertEqual(request.url.params["user_id"], "eq." + self.user)
-            row_id = request.url.params.get("id", "").removeprefix("eq.")
-            rows = [r for r in self.rows.values() if r["user_id"] == self.user and (not row_id or r["id"] == row_id)]
+        if path.endswith("portfolio_read_browser_reports"):
+            self.assertEqual(request.headers["apikey"], "sb_secret_test")
+            data = json.loads(request.content)
+            rows = [r for r in self.rows.values() if r["user_id"] == data["p_user"] and (not data.get("p_id") or r["id"] == data["p_id"])]
             return httpx.Response(200, json=rows)
         raise AssertionError(path)
 
     def test_fail_closed_and_auth(self):
         self.assertEqual(self.client.post("/research", json={"question":"test"}).status_code, 401)
         self.assertEqual(self.calls, [])
-        self.anonymous = False
-        self.assertEqual(self.client.post("/research", headers=TOKEN, json={"question":"test"}).status_code, 403)
-        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(self.client.post("/research", headers={"X-Portfolio-Session": TOKEN["X-Portfolio-Session"].replace(USER, OTHER)}, json={"question":"test"}).status_code, 401)
+        self.assertEqual(self.client.get("/reports", headers=token(expires=int(time.time())-1)).status_code, 401)
+        self.assertEqual(len(self.calls), 0)
         self.assertEqual(self.client.get("/docs").status_code, 404)
         with patch.dict(os.environ, {}, clear=True):
             self.assertEqual(self.client.post("/research", headers=TOKEN, json={"question":"test"}).status_code, 503)
@@ -82,7 +79,7 @@ class TestResearch(unittest.TestCase):
     def test_quota_stops_provider_calls(self):
         self.quota = "daily"
         self.assertEqual(self.client.post("/research", headers=TOKEN, json={"question":"test"}).status_code, 429)
-        self.assertEqual(len(self.calls), 2)
+        self.assertEqual(len(self.calls), 1)
         self.assertEqual(self.gemini_count, 0)
 
     def test_bounded_research_and_readback(self):
@@ -93,14 +90,13 @@ class TestResearch(unittest.TestCase):
         self.assertEqual(self.gemini_count, 2)
         self.assertEqual(sum(host == "api.tavily.com" for _,host,_ in self.calls), 2)
         self.assertEqual(self.client.get("/reports/" + data["id"], headers=TOKEN).json(), data)
-        self.assertEqual(self.calls[-2][2], "/auth/v1/user")
+        self.assertTrue(self.calls[-1][2].endswith("portfolio_read_browser_reports"))
         self.assertTrue(any(path.endswith("portfolio_release_guest") for _,_,path in self.calls))
 
     def test_cross_guest_isolation(self):
         data = self.client.post("/research", headers=TOKEN, json={"question":"test research"}).json()
-        self.user = OTHER
-        self.assertEqual(self.client.get("/reports/" + data["id"], headers=TOKEN).status_code, 404)
-        self.assertEqual(self.client.get("/reports", headers=TOKEN).json(), {"reports":[]})
+        self.assertEqual(self.client.get("/reports/" + data["id"], headers=token(OTHER)).status_code, 404)
+        self.assertEqual(self.client.get("/reports", headers=token(OTHER)).json(), {"reports":[]})
         self.assertEqual(self.client.get("/reports").status_code, 401)
 
     def test_invalid_citation_no_report(self):
@@ -112,7 +108,16 @@ class TestResearch(unittest.TestCase):
     def test_oversize_no_quota_claim(self):
         res = self.client.post("/research", headers=TOKEN, json={"question": "x" * 3000})
         self.assertEqual(res.status_code, 413)
-        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(len(self.calls), 0)
+
+    def test_guest_creation_and_renewal(self):
+        first = self.client.post("/session").json()["token"]
+        second = self.client.post("/session").json()["token"]
+        self.assertNotEqual(first.split(".")[0], second.split(".")[0])
+        headers = {"X-Portfolio-Session": "Bearer " + first}
+        renewed = self.client.post("/session", headers=headers).json()["token"]
+        self.assertEqual(first.split(".")[0], renewed.split(".")[0])
+        self.assertEqual(self.client.get("/reports", headers=headers).status_code, 200)
 
 if __name__ == "__main__":
     unittest.main()
