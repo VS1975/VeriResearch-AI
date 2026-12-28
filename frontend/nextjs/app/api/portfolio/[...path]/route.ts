@@ -14,20 +14,26 @@ async function session(request: NextRequest) {
   if (!base) return reply("Guest access is not configured", 503);
   try {
     const result = await fetch(base.replace(/\/$/, "") + "/session", {
-      method: "POST", headers: token ? { "X-Portfolio-Session": "Bearer " + token } : {},
+      method: "POST", headers: { "Content-Type": "application/json", ...(token ? { "X-Portfolio-Session": "Bearer " + token } : {}) }, body: "{}",
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),
     });
-    const data = await result.json();
-    if (!result.ok || typeof data.token !== "string" || !/^[0-9a-f-]{36}\.[0-9]+\.[0-9a-f]{64}$/.test(data.token)) {
-      const response = reply(result.status === 401 ? "Guest session expired. Please try again." : "Guest session unavailable. Please try again.", result.status === 401 ? 401 : 503);
+    if (!result.ok) {
+      console.warn("Guest backend session HTTP", result.status);
+      const response = reply(result.status === 401 ? "Guest session expired. Please try again." : `Guest session unavailable (backend HTTP ${result.status}).`, result.status === 401 ? 401 : 503);
       if (result.status === 401) response.cookies.set(accessCookie, "", { ...cookieOptions, maxAge: 0 });
       return response;
+    }
+    const data = await result.json();
+    if (typeof data.token !== "string" || !/^[0-9a-f-]{36}\.[0-9]+\.[0-9a-f]{64}$/.test(data.token)) {
+      console.warn("Guest backend session response invalid");
+      return reply("Guest session unavailable (invalid backend response).", 503);
     }
     const response = NextResponse.json({ ready: true }, { headers: { "Cache-Control": "no-store" } });
     response.cookies.set(accessCookie, data.token, { ...cookieOptions, maxAge: 30 * 86400 });
     return response;
-  } catch {
-    return reply("Guest session unavailable. Please try again.", 503);
+  } catch (error) {
+    console.warn("Guest backend session connection failed", error instanceof Error ? error.name : "unknown");
+    return reply("Guest session unavailable (backend connection failed).", 503);
   }
 }
 
