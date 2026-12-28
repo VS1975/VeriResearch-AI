@@ -70,8 +70,13 @@ async def session(request: Request):
 
 async def db(client, env, method, path, **kwargs):
     headers = {"apikey": env["SUPABASE_SECRET_KEY"], **kwargs.pop("headers", {})}
-    r = await client.request(method, env["SUPABASE_URL"] + "/rest/v1/" + path, headers=headers, **kwargs)
+    try:
+        r = await client.request(method, env["SUPABASE_URL"] + "/rest/v1/" + path, headers=headers, **kwargs)
+    except httpx.RequestError as exc:
+        print("Supabase transport failure:", type(exc).__name__, type(exc.__cause__).__name__, flush=True)
+        raise HTTPException(503, "Report database connection unavailable") from None
     if not r.is_success:
+        print("Supabase RPC rejected:", path, r.status_code, flush=True)
         raise HTTPException(503, "Report storage unavailable")
     return r.json() if r.content else None
 
@@ -81,6 +86,7 @@ async def gemini(client, env, prompt, max_tokens, json_output=False):
         cfg["responseMimeType"] = "application/json"
     response = await client.post("https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent", headers={"x-goog-api-key": env["GEMINI_API_KEY"]}, json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": cfg})
     if not response.is_success:
+        print("Gemini HTTP status:", response.status_code, flush=True)
         raise HTTPException(502, "Gemini request failed or quota unavailable")
     content = response.json().get("candidates", [])
     if not content or content[0].get("finishReason") != "STOP":
@@ -118,6 +124,7 @@ async def research(client, env, question):
     for query in queries:
         r = await client.post("https://api.tavily.com/search", headers={"Authorization": "Bearer " + env["TAVILY_API_KEY"]}, json={"query": query, "search_depth": "basic", "max_results": 3, "include_raw_content": True, "include_answer": False, "auto_parameters": False})
         if not r.is_success:
+            print("Tavily HTTP status:", r.status_code, flush=True)
             raise HTTPException(502, "Tavily search failed or quota unavailable")
         for row in r.json().get("results", [])[:3]:
             source = safe_source(row)
@@ -180,8 +187,9 @@ async def run(request: Request):
                 return {"id": identifier, **report}
         except (TimeoutError, httpx.TimeoutException):
             raise HTTPException(504, "Research exceeded the time limit")
-        except httpx.RequestError:
-            raise HTTPException(502, "Research provider unavailable")
+        except httpx.RequestError as exc:
+            print("Research provider transport:", exc.request.url.host, type(exc).__name__, type(exc.__cause__).__name__, flush=True)
+            raise HTTPException(502, "Research provider unavailable") from None
         finally:
             if lease and lease not in ("daily", "busy", "cooldown"):
                 try:
