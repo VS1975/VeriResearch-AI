@@ -110,6 +110,13 @@ class TestResearch(unittest.TestCase):
         self.assertEqual(res.status_code, 413)
         self.assertEqual(len(self.calls), 0)
 
+    def test_credentials_trim_outer_whitespace_and_reject_internal(self):
+        with patch.dict(os.environ, {"SUPABASE_SECRET_KEY": " sb_secret_test\n", "GEMINI_API_KEY": "test\r\n", "TAVILY_API_KEY": "test " }):
+            self.assertEqual(main.config()["SUPABASE_SECRET_KEY"], "sb_secret_test")
+            self.assertEqual(self.client.get("/reports", headers=TOKEN).status_code, 200)
+        with patch.dict(os.environ, {"SUPABASE_SECRET_KEY": "sb_secret_test\ninvalid"}):
+            self.assertEqual(self.client.get("/reports", headers=TOKEN).status_code, 503)
+
     def test_guest_creation_and_renewal(self):
         first = self.client.post("/session").json()["token"]
         second = self.client.post("/session").json()["token"]

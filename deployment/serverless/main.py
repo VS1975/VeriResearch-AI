@@ -19,7 +19,11 @@ REQUIRED = ("SUPABASE_URL", "SUPABASE_SECRET_KEY", "GEMINI_API_KEY", "TAVILY_API
 def config():
     if not all(os.getenv(k) for k in REQUIRED):
         raise HTTPException(503, "Research service is not configured")
-    env = {k: os.environ[k] for k in REQUIRED}
+    # Dashboard pastes may include surrounding whitespace; never log credentials.
+    env = {k: os.environ[k].strip() for k in REQUIRED}
+    for key in ("SUPABASE_SECRET_KEY", "GEMINI_API_KEY", "TAVILY_API_KEY"):
+        if not re.fullmatch(r"[!-~]+", env[key]):
+            raise HTTPException(503, "A provider credential is malformed")
     parsed = urlsplit(env["SUPABASE_URL"])
     if parsed.scheme != "https" or not parsed.hostname or not parsed.hostname.endswith(".supabase.co") or parsed.path not in ("", "/") or parsed.username or parsed.password or parsed.query or parsed.fragment or not env["SUPABASE_SECRET_KEY"].startswith("sb_secret_"):
         raise HTTPException(503, "Research service is not configured")
