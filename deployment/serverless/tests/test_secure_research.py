@@ -27,7 +27,7 @@ class TestResearch(unittest.TestCase):
         self.rows = {}
         self.user = USER
         self.quota = LEASE
-        self.answer = "Evidence [1]."
+        self.answer = json.dumps({"summary":"Evidence [1].","sections":[{"title":"Findings","paragraphs":["Evidence [1]."]}]})
         self.gemini_count = 0
         self.env = patch.dict(os.environ, ENV, clear=True)
         self.env.start()
@@ -48,11 +48,11 @@ class TestResearch(unittest.TestCase):
             return httpx.Response(204)
         if path.endswith(":generateContent"):
             self.gemini_count += 1
-            payload = '["search one", "search two"]' if self.gemini_count == 1 else self.answer
+            payload = json.dumps({"intent":"general","entities":["test"],"alternatives":["test research evidence"],"subtopics":["evidence"],"queries":["test search one","test search two","test search three"]}) if self.gemini_count == 1 else self.answer
             return httpx.Response(200, json={"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": payload}]}}]})
         if request.url.host == "api.tavily.com":
             data = json.loads(request.content)
-            assert data["search_depth"] == "basic" and data["max_results"] == 3
+            assert data["search_depth"] == "basic" and data["max_results"] == 5 and not data["auto_parameters"]
             return httpx.Response(200, json={"results": [{"title": "Test source", "url": "https://example.org/article", "raw_content": "Evidence text"}]})
         if path.endswith("portfolio_save_browser_report"):
             self.assertEqual(request.headers["apikey"], "sb_secret_test")
@@ -88,7 +88,7 @@ class TestResearch(unittest.TestCase):
         data = res.json()
         self.assertEqual(len(data["sources"]), 1)
         self.assertEqual(self.gemini_count, 2)
-        self.assertEqual(sum(host == "api.tavily.com" for _,host,_ in self.calls), 2)
+        self.assertEqual(sum(host == "api.tavily.com" for _,host,_ in self.calls), 3)
         self.assertEqual(self.client.get("/reports/" + data["id"], headers=TOKEN).json(), data)
         self.assertTrue(self.calls[-1][2].endswith("portfolio_read_browser_reports"))
         self.assertTrue(any(path.endswith("portfolio_release_guest") for _,_,path in self.calls))
@@ -100,10 +100,43 @@ class TestResearch(unittest.TestCase):
         self.assertEqual(self.client.get("/reports").status_code, 401)
 
     def test_invalid_citation_no_report(self):
-        self.answer = "Evidence [99]."
+        self.answer = json.dumps({"summary":"Evidence [99].","sections":[{"title":"Findings","paragraphs":["Evidence [1]."]}]})
         self.assertEqual(self.client.post("/research", headers=TOKEN, json={"question":"test"}).status_code, 502)
         self.assertEqual(self.rows, {})
         self.assertTrue(self.calls[-1][2].endswith("portfolio_release_guest"))
+
+    def test_bad_mode_and_word_limit_no_quota(self):
+        for data in ({"mode":"bad"},{"mode":"deep","preferred_words":9999},{"mode":"student","preferred_words":True}):
+            self.assertEqual(self.client.post("/research",headers=TOKEN,json={"question":"test research",**data}).status_code,422)
+        self.assertFalse(self.calls)
+
+    def test_plan_and_source_rules(self):
+        intent, entities, alternatives, subtopics, sites, queries = main.plan_queries("Research https://nexuswild.com/", json.dumps({"intent":"company","entities":["NexusWild"],"queries":["NexusWild company"]}))
+        self.assertEqual(intent,"website")
+        self.assertEqual(queries[0]["domain"],"nexuswild.com")
+        self.assertIsNone(main.safe_source({"url":"http://127.0.0.1","content":"test"}))
+        self.assertIsNone(main.safe_source({"url":"https://example.com:1234/a","content":"test"}))
+        rows = [{"url":"https://nexuswild.com/article?utm_source=x","content":"NexusWild news","score":.9},{"url":"http://www.nexuswild.com/article","content":"NexusWild news","score":.8},{"url":"https://unrelated.org","content":"unrelated claims","score":.9}]
+        ranked = main.rank_sources(rows,"NexusWild",["NexusWild"],[],sites,intent,6)
+        self.assertEqual(len(ranked),1)
+        self.assertEqual(ranked[0]["kind"],"requested website")
+        self.assertTrue(main.citation_valid("A [1, 2].",2))
+        self.assertFalse(main.citation_valid("A [1, 99].",2))
+
+    def test_insufficient_evidence_is_persisted(self):
+        original = self.handle
+        def empty(request):
+            if request.url.host == "api.tavily.com":
+                self.calls.append((request.method,request.url.host,request.url.path))
+                return httpx.Response(200,json={"results":[]})
+            return original(request)
+        self.handle = empty
+        report = self.client.post("/research",headers=TOKEN,json={"question":"unknown research"}).json()
+        self.assertEqual(report["coverage"],"insufficient")
+        self.assertEqual(report["source_count"],0)
+        self.assertEqual(self.gemini_count,1)
+        self.assertEqual(len(report["queries"]),3)
+        self.assertEqual(self.client.get("/reports/"+report["id"],headers=TOKEN).json(),report)
 
     def test_oversize_no_quota_claim(self):
         res = self.client.post("/research", headers=TOKEN, json={"question": "x" * 3000})
@@ -128,3 +161,4 @@ class TestResearch(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
