@@ -34,7 +34,7 @@ export function pdfDefinition(r: Report) {
       ...sections(r).flatMap((s,i)=>[{text:(i+1)+". "+s.title,style:"heading",tocItem:longer},...s.paragraphs.map(p=>({text:inline(p),style:"paragraph"}))]),
       ...(r.coverage && r.coverage!=="available"?[{text:"Evidence coverage: "+r.coverage,style:"heading"},{text:"Results may be incomplete because of limited evidence, provider limits or execution deadlines.",style:"muted"}]:[]),
       {text:"Search queries",style:"heading",tocItem:longer},
-      {ul:r.queries.length?r.queries:["No recorded queries"],style:"paragraph"},
+      {ul:r.queries.length?r.queries.map(q=>({text:q})):[{text:"No recorded queries"}],style:"paragraph"},
       {text:"References",style:"heading",tocItem:longer},
       ...r.sources.map(s=>({stack:[{text:"["+s.id+"] "+s.title,bold:true,id:"ref-"+s.id},{text:s.url,link:safeLink(s.url),color:cyan,decoration:"underline"},{text:s.kind||"Retrieved source",style:"muted"}],style:"reference"})),
       ...(!r.sources.length?[{text:"No usable references retrieved.",style:"muted"}]:[]),
