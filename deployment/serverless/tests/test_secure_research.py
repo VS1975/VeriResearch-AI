@@ -123,6 +123,13 @@ class TestResearch(unittest.TestCase):
         self.assertTrue(main.citation_valid("A [1, 2].",2))
         self.assertFalse(main.citation_valid("A [1, 99].",2))
 
+    def test_unknown_entity_rejects_generic_matches(self):
+        q = "Verify whether the Qzvorynth-7729 Institute of Quantum Mango Cartography exists."
+        intent, entities, alternatives, subtopics, sites, queries = main.plan_queries(q, json.dumps({"intent":"academic","entities":["Quantum","Mango"],"alternatives":["quantum cartography"]}))
+        self.assertEqual(intent,"unknown")
+        rows = [{"url":"https://example.org/article","title":"Quantum cartography","content":"Quantum mango research","score":.99}]
+        self.assertEqual(main.rank_sources(rows,q,entities,alternatives,sites,intent,6),[])
+
     def test_insufficient_evidence_is_persisted(self):
         original = self.handle
         def empty(request):
@@ -161,4 +168,5 @@ class TestResearch(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
 
