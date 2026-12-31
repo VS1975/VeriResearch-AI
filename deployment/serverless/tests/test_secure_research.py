@@ -1,4 +1,6 @@
+import asyncio
 import json
+import re
 import os
 import time
 import unittest
@@ -105,6 +107,67 @@ class TestResearch(unittest.TestCase):
         self.assertEqual(self.rows, {})
         self.assertTrue(self.calls[-1][2].endswith("portfolio_release_guest"))
 
+    def test_long_modes_bound_calls_and_persist(self):
+        for mode, count, cap in (("student",3,4500),("deep",4,7200)):
+            with self.subTest(mode=mode):
+                self.calls.clear()
+                limits = []
+                prompts = []
+                original = self.handle
+                def provider(request):
+                    if request.url.path.endswith(":generateContent"):
+                        self.calls.append((request.method,request.url.host,request.url.path))
+                        data = json.loads(request.content)
+                        prompt = data["contents"][0]["parts"][0]["text"]
+                        limit = data["generationConfig"]["maxOutputTokens"]
+                        if "Assigned section" not in prompt:
+                            result = {"intent":"academic","entities":["test"],"queries":["test one","test two","test three","test four"],"outline":[{"title":f"Section {i+1}","scope":f"Unique scope {i+1}"} for i in range(count)]}
+                        else:
+                            i = int(re.search(r"Assigned section (\d+) of",prompt).group(1))
+                            limits.append(limit)
+                            prompts.append(prompt)
+                            result = {"paragraphs":[f"Section {i} [1]."]}
+                            if i == 1:
+                                result["summary"] = "Overview [1]."
+                        return httpx.Response(200,json={"candidates":[{"finishReason":"STOP","content":{"parts":[{"text":json.dumps(result)}]}}]})
+                    return original(request)
+                self.handle = provider
+                try:
+                    response = self.client.post("/research",headers=TOKEN,json={"question":"test research","mode":mode})
+                    self.assertEqual(response.status_code,200,response.text)
+                    report = response.json()
+                    self.assertEqual(len(limits), count)
+                    self.assertLessEqual(sum(limits),cap)
+                    self.assertEqual(sum(host=="generativelanguage.googleapis.com" for _,host,_ in self.calls),count+1)
+                    self.assertTrue(all('"id": 1' in prompt and 'Whole outline' in prompt for prompt in prompts))
+                    self.assertEqual(report["coverage"],"partial")
+                    self.assertEqual(self.client.get("/reports/"+report["id"],headers=TOKEN).json(),report)
+                finally:
+                    self.handle = original
+
+    def test_long_section_invalid_duplicates_and_deadline(self):
+        evidence = [{"id":1,"title":"Example","url":"https://example.org","excerpt":"Evidence"}]
+        calls = []
+        async def fake(client,env,prompt,limit,json_output):
+            i = int(re.search(r"Assigned section (\d+) of",prompt).group(1))
+            calls.append(i)
+            if i == 3:
+                return json.dumps({"paragraphs":["Invalid [99]."]})
+            return json.dumps({"summary":"Overview [1].","paragraphs":["Same sentence [1]."]})
+        async def attempt(remaining):
+            with patch.object(main,"gemini",side_effect=fake):
+                return await main.synthesize_sections(None,ENV,"test","student","",1200,evidence,4500,"2026-12-31",asyncio.get_running_loop().time()+remaining)
+        result, partial = asyncio.run(attempt(10))
+        self.assertTrue(partial)
+        self.assertEqual(len(calls),3)
+        self.assertEqual(main.report_text(result).count("Same sentence"),1)
+        self.assertNotIn("[99]",main.report_text(result))
+        calls.clear()
+        result, partial = asyncio.run(attempt(0))
+        self.assertTrue(partial)
+        self.assertEqual(calls,[])
+        self.assertIn("No complete",result["summary"])
+
     def test_bad_mode_and_word_limit_no_quota(self):
         for data in ({"mode":"bad"},{"mode":"deep","preferred_words":9999},{"mode":"student","preferred_words":True}):
             self.assertEqual(self.client.post("/research",headers=TOKEN,json={"question":"test research",**data}).status_code,422)
@@ -168,5 +231,6 @@ class TestResearch(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
 
 
