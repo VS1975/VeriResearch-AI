@@ -485,7 +485,7 @@ async def research(client, env, question, mode="quick", preferred=None, deadline
     report["source_count"] = len(evidence)
     if evidence and report["word_count"] < low:
         report["coverage"] = "partial"
-        report["sections"].append({"title":"Report length note","paragraphs":[f"The synthesis is shorter than the {low}–{high} word target. It is limited to the available evidence and bounded free-tier generation budget."]})
+        report["sections"].append({"title":"Report length note","paragraphs":[f"The report is shorter than the mode's internal planning range ({low}–{high} words). Length is adaptive, not guaranteed; available evidence, provider reliability and free execution limits may reduce coverage."]})
         report["word_count"] = len(report_text(report).split())
     if len(json.dumps(report, ensure_ascii=False).encode()) > 38500:
         report["sources"] = [{**s,"excerpt":s["excerpt"][:100]} for s in report["sources"]]

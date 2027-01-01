@@ -1,57 +1,59 @@
-# VeriResearch AI
+# VeriResearch AI — V2
 
 ![VeriResearch AI mark](frontend/nextjs/public/veriresearch-mark.svg)
 
-An independent student portfolio fork of [GPT Researcher](https://github.com/assafelovic/gpt-researcher), created by Assaf Elovic and its contributors. VeriResearch AI is not the upstream project or an independent replacement for its research engine.
+An independent student portfolio fork of [GPT Researcher](https://github.com/assafelovic/gpt-researcher), created by Assaf Elovic and its contributors. VeriResearch AI is not the upstream project or a claim to its research engine.
 
-## Upstream functionality
-Agentic web and local research, report generation with citations, research history and configurable providers. The upstream Python engine and React/Next.js frontend are retained.
+**Live portfolio edition:** [VeriResearch AI](https://veriresearch-ai.vercel.app/serverless)
 
-## Portfolio contributions
-- Blue/cyan interface identity, SVG research mark, browser metadata and welcome/header/history updates.
-- Evidence-first starter prompt in the main home screen: click to load an editable brief, replace the topic and submit using the existing research flow. It asks for source links, dates, conflicting evidence and unresolved questions; it does not independently validate citations.
-- No backend behavior, dependency versions or authentication policies changed.
+## What V2 does
 
-## Run this fork locally
-Python 3.12+, Node.js and npm are required. Clone this fork from [VeriResearch-AI](https://github.com/VS1975/VeriResearch-AI). From the cloned repository:
+The hosted edition is a bounded, evidence-first research application for free guest use. It supports Quick Research (concise overview), Student Learning (structured explanations) and Deep Research (broader evidence synthesis). It plans searches, retrieves evidence, synthesizes reports with numbered references, stores private browser history and exports branded PDF and TXT reports. Report length and source coverage are adaptive, not guaranteed. Optional requested word counts are planning preferences only.
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-export OPENAI_API_KEY=your_key
-export TAVILY_API_KEY=your_key
-python -m uvicorn main:app --reload
-````
-In another terminal:
-```bash
-cd frontend/nextjs
-npm install
-npm run dev
-````
-Open http://localhost:3000 and configure the backend if necessary. Never commit keys; provider costs may apply. See upstream setup below for alternative providers.
+## Architecture
 
-## Architecture and configuration
+- **Frontend:** branded Next.js/React interface on Vercel; same-origin API proxy to the serverless backend.
+- **Backend:** separate FastAPI service on Vercel; Gemini Flash-Lite plans and synthesizes, Tavily basic search retrieves evidence. Student/deep modes attempt three/four parallel outline sections with bounded tokens, numeric citation validation and deduplication.
+- **Storage and access:** Supabase Free/Postgres, owner-scoped RLS and service-only report RPCs; expiring, signed HttpOnly guest cookies identify the browser. Clearing cookies or changing the signing secret can lose access to saved history. The local upstream JSON store remains supported.
+- **Controls:** one active global request, 60-second cooldown, three reports per guest and eight total per UTC day, 3–4 searches per report, 85-second application deadline. No paid fallback, unbounded retries or arbitrary client-specified code execution.
+- **Exports:** browser-generated PDF and TXT containing actual report content, citations and limitations.
 
-Next.js/React UI → existing Python research backend → research planning, retriever/search and model provider → report with source links. Local/research-file handling and history are inherited. Set `OPENAI_API_KEY` and `TAVILY_API_KEY` for the default provider configuration, or configure supported alternatives according to [.env.example](.env.example) and upstream docs. Keep tokens outside Git.
+The hosted setup uses Vercel Hobby, Supabase Free and unbilled Gemini/Tavily plans; no recurring paid services were enabled. Free-tier quotas and provider availability can change or run out. See [deployment guide](deployment/serverless/README.md) for configuration, limits and tests.
 
-## Verification and limitations
+## Portfolio contributions versus upstream
 
-- Reviewed the original PR changes and asset references; the Apache-2.0 license is untouched. Earlier pattern scanning found no apparent secrets (not a comprehensive security audit).
-- Frontend production build (Next.js, including TypeScript and lint checks) passed, using the existing lockfile with `npm ci --legacy-peer-deps`. Three deterministic source-contract checks passed for the evidence-first starter, composer wiring and manifest. These are not browser interaction tests.
-- [Portfolio validation](https://github.com/VS1975/VeriResearch-AI/actions/runs/51827531308), [Tests](https://github.com/VS1975/VeriResearch-AI/actions/runs/51827531259) and LLM Cost Analysis passed on customization commit `680b693e371e678faadbce31d003ca816265b11a`. Python 3.12, 3.13 and 3.14 each recorded 1,337 passed, 16 skipped, 4 deselected and 10 subtests passed.
-- Live research, full runtime and browser smoke tests remain unverified; no screenshots or paid provider calls are claimed. Source accuracy depends on the upstream retriever/model and human review.
+**Inherited:** GPT Researcher's original local Python research engine, React/Next.js frontend, configurable research agents, provider integrations, local research/document handling, and upstream workflows. Its full multi-agent and local document capabilities are not claimed for the bounded hosted edition.
 
-## Roadmap
+**Portfolio work:** original blue/cyan branding and research mark, interface and evidence-first starter, opt-in Supabase report-store adapter, separate bounded hosted research path and signed guest history, quota controls, citation-index validation, adaptive mode UI, structured report view, PDF/TXT exports, deployment configuration and targeted regression tests.
 
-1. Add browser-level composer and responsive-layout tests.
-2. Verify the starter, responsive layout and real cited reports with a configured backend.
-3. Add reproducible research-evaluation cases for source coverage and uncertainty.
+## Verified live results
 
-See [PORTFOLIO.md](PORTFOLIO.md) for interview and resume notes.
+Two real deployed browser tests on January 1, 2027 (commit `36093c6`):
+
+| Mode | Actual words | Retrieved sources | Valid numeric citation links | Planned sections completed | Persistence | PDF |
+|---|---:|---:|---:|---:|---|---|
+| Student Learning — Operating Systems | 916 | 10 | 53/53 | 2/3 | Passed | 6 pages |
+| Deep Research — Artificial Intelligence | 960 | 15 | 49/49 | 2/4 | Passed | 6 pages |
+
+Word counts were independently recounted from stored report text. Both results were partial, not evidence that longer advertised ranges are achievable. Gemini returned HTTP 503 in both requests; successful generations stopped below token caps, and an additional Deep section was omitted for an unlogged reason. Numeric citations resolved to retrieved reference entries; neither factual accuracy nor individual external links' availability was independently verified. All four GitHub workflows passed on the tested commit. Mocked regression tests separately verify bounded execution, authorization, quotas, report readback and citation validation.
+
+## Limitations
+
+- No guaranteed word count, source count, completeness or factual accuracy. Partial and evidence-only reports are explicitly disclosed.
+- Free provider errors, quotas, inadequate evidence and deadlines can shorten a result; sections that fail validation are omitted, not fabricated. No automatic paid fallback.
+- Report history is browser-specific; there is no account recovery for lost guest cookies.
+- The hosted edition does not include upstream file uploads, custom MCP workflows, DOCX exports or full recursive multi-agent research.
+- V2 is the final portfolio scope; no V3 is planned.
+
+## Run locally
+
+Use the upstream instructions preserved below for the full local edition; provider costs may apply there. For the separate hosted edition use the [serverless deployment guide](deployment/serverless/README.md). Keep provider and database secrets outside Git.
+
+See [PORTFOLIO.md](PORTFOLIO.md) for original portfolio notes.
 
 ## License and attribution
-Apache-2.0; see [LICENSE](LICENSE). Original copyright and notices are retained. The frontend files and this README are modified for this portfolio fork. The following preserved upstream README documents the original features and setup.
+
+Apache-2.0; see [LICENSE](LICENSE). Original copyright and notices are retained. The following preserved upstream README documents the original GPT Researcher features and setup, not necessarily the hosted portfolio edition.
 
 ---
 
